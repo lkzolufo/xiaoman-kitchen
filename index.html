@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
@@ -109,9 +109,95 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
-		<script src="index.js"></script>
+		<style>
+#entry{position:fixed;inset:0;z-index:3;background:#22130c66;display:grid;place-items:center;font-family:system-ui,sans-serif;text-align:center;color:#563421}
+#entry[hidden],#entry [hidden],#hint:empty{display:none}
+#entry section{box-sizing:border-box;width:min(86vw,320px);padding:25px 24px 18px;background:#fff5df;border:2px solid #e5b06b;border-radius:26px;box-shadow:0 8px 0 #52280e40,0 16px 50px #2c170f44}
+#entry img{border-radius:22%;width:72px}
+#entry h1{font-size:27px;letter-spacing:4px;margin:8px 0 12px}
+#entry button{font:700 17px system-ui;border:none;border-radius:16px;background:#287d6c;color:white;width:100%;padding:13px;box-shadow:0 4px #1e5549;cursor:pointer}
+#entry label{display:flex;align-items:center;justify-content:center;gap:6px;font-size:16px;padding:8px 0 17px}
+#entry input{width:20px;height:20px;accent-color:#287d6c}
+#entry p{font-size:14px;margin:14px 0 0}
+#hint{pointer-events:none;position:fixed;z-index:4;top:13%;left:50%;transform:translateX(-50%);width:max-content;max-width:84vw;background:#492d22ed;color:#fff8df;font:15px system-ui;border-radius:18px;padding:9px 16px;text-align:center}
+</style>
+<div id="entry" hidden>
+<section>
+<img src="index.icon.png" alt="">
+<h1>小满食堂</h1>
+<label hidden id="motion-choice"><input type="checkbox" id="motion">晃动手机颠锅</label>
+<button id="begin">开启声音，开始做饭</button>
+<p>也可以向上滑动锅柄颠锅</p>
+</section>
+</div>
+<div id="hint" role="status"></div>
+<script>
+(() => {
+ const byId=id=>document.getElementById(id);
+ const device=window.KitchenDevice={
+   x:0,y:0,z:0,stamp:0,
+   fresh(){return this.stamp>0 && performance.now()-this.stamp<200 && !document.hidden},
+   pulse(ms){try{return !!navigator.vibrate?.(ms)}catch{return false}}
+ };
+ let timer,ctx,playing=false;
+ function hint(text){
+   clearTimeout(timer);
+   byId('hint').textContent=text;
+   timer=setTimeout(()=>byId('hint').textContent='',3000);
+ }
+ // Capture the engine's first audio context without creating a second mixer.
+ const key=window.AudioContext?'AudioContext':'webkitAudioContext';
+ if(window[key]){
+   const Native=window[key];
+   window[key]=new Proxy(Native,{construct(target,args){
+     ctx=Reflect.construct(target,args);
+     window[key]=Native;
+     return ctx;
+   }});
+ }
+ function resume(){
+   if(!playing || !ctx || document.hidden || ctx.state==='running')return;
+   ctx.resume().catch(()=>hint('轻触画面恢复声音'));
+ }
+ function enableMotion(){
+   const sensor=window.DeviceMotionEvent;
+   const denied=()=>hint('未启用体感，向上滑动锅柄也能颠锅');
+   const listen=()=>{
+     const timeout=setTimeout(denied,3500);
+     window.addEventListener('devicemotion',e=>{
+       const a=e.accelerationIncludingGravity;
+       if(document.hidden || !a || ![a.x,a.y,a.z].every(Number.isFinite))return;
+       if(!device.stamp){clearTimeout(timeout);hint('已开启晃动颠锅')}
+       device.x=a.x;device.y=a.y;device.z=a.z;
+       device.stamp=performance.now();
+     });
+   };
+   try{
+     if(typeof sensor.requestPermission==='function'){
+       sensor.requestPermission().then(s=>s==='granted'?listen():denied()).catch(denied);
+     }else listen();
+   }catch{denied()}
+ }
+ const entry=byId('entry');
+ byId('motion-choice').hidden=!(window.isSecureContext && window.DeviceMotionEvent && navigator.maxTouchPoints);
+ byId('begin').onclick=()=>{
+   playing=true;
+   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+   resume();
+   if(byId('motion').checked)enableMotion();
+   entry.hidden=true;
+   byId('canvas').focus();
+ };
+ for(const name of ['pointerdown','touchend','keydown','pageshow','focus','click']){
+   window.addEventListener(name,resume,{capture:true,passive:true});
+ }
+ document.addEventListener('visibilitychange',resume);
+})();
+</script>
+
+<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":36872232,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":36872760,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -211,6 +297,7 @@ const engine = new Engine(GODOT_CONFIG);
 			},
 		}).then(() => {
 			setStatusMode('hidden');
+            document.getElementById('entry').hidden=false;
 		}, displayFailureNotice);
 	}
 }());
