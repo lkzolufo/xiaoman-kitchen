@@ -119,6 +119,15 @@ body {
 #entry label{display:flex;align-items:center;justify-content:center;gap:6px;font-size:16px;padding:8px 0 17px}
 #entry input{width:20px;height:20px;accent-color:#287d6c}
 #entry p{font-size:14px;margin:14px 0 0}
+@media (orientation:landscape) and (max-height:480px){
+ #entry section{padding:12px 22px}
+ #entry img{width:42px;vertical-align:middle}
+ #entry h1{display:inline-block;vertical-align:middle;margin:5px 12px}
+ #entry label{padding:7px 0}
+ #entry button{padding:10px}
+ #entry p{margin:9px 0 0}
+ #status-splash.fullsize--true{width:65px;height:65px}
+}
 #hint{pointer-events:none;position:fixed;z-index:4;top:13%;left:50%;transform:translateX(-50%);width:max-content;max-width:84vw;background:#492d22ed;color:#fff8df;font:15px system-ui;border-radius:18px;padding:9px 16px;text-align:center}
 </style>
 <div id="entry" hidden>
@@ -198,7 +207,7 @@ body {
 
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":36874408,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":36886160,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
